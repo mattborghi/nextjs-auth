@@ -1,5 +1,11 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Generate auth token
+
+From the instructions on `next-auth`: https://authjs.dev/getting-started/installation?framework=Next.js
+
+We need to run `npx auth@latest secret` at the root of our project.
+
 ## Getting Started
 
 First, run the development server:
