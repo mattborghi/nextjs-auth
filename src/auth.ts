@@ -2,6 +2,11 @@ import NextAuth, { DefaultSession } from "next-auth";
 import { DefaultJWT } from "@auth/core/jwt";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
+import { connectToDatabase } from "./lib/db";
+import Credentials from "next-auth/providers/credentials";
+import type { User as NextAuthUser } from "next-auth";
+import bcrypt from "bcryptjs";
+import User, { IUser } from "@/lib/models/User";
 
 type UserRole = "ADMIN" | "USER";
 
@@ -51,6 +56,56 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           id: profile.sub,
           role: "USER" as UserRole,
         };
+      },
+    }),
+    Credentials({
+      credentials: {
+        email: {
+          label: "Email",
+          type: "email",
+          placeholder: "myemail@email.com",
+        },
+        password: {
+          label: "Password",
+          type: "password",
+          placeholder: "your password",
+        },
+      },
+      async authorize(credentials): Promise<NextAuthUser | null> {
+        try {
+          await connectToDatabase();
+
+          const user: IUser | null = await User.findOne({
+            email: credentials?.email,
+          });
+          if (!user) {
+            throw new Error("No user found with the email address.");
+          }
+
+          if (
+            typeof credentials?.password !== "string" ||
+            typeof user.password !== "string"
+          ) {
+            throw new Error("Invalid credentials.");
+          }
+
+          const isMatch = await bcrypt.compare(
+            credentials.password,
+            user.password
+          );
+          if (!isMatch) {
+            throw new Error("Invalid credentials.");
+          }
+
+          return {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+          };
+        } catch (error) {
+          console.log(error);
+        }
+        return null;
       },
     }),
   ],
